@@ -4,11 +4,38 @@ body {
 
 .chart-wrapper {
   position: relative;
-  height: 290px;
+  height: 250px;
   width: 100%;
 }
 
-/* Oculta barra de rolagem horizontal nos botões de cidades no celular */
+@media (min-width: 640px) {
+  .chart-wrapper {
+    height: 290px;
+  }
+}
+
+/* Rolagem horizontal suave para tabela mensal no mobile */
+.table-scroll-container {
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: #334155 #0f172a;
+}
+
+.table-scroll-container::-webkit-scrollbar {
+  height: 6px;
+}
+
+.table-scroll-container::-webkit-scrollbar-track {
+  background: #0f172a;
+  border-radius: 9999px;
+}
+
+.table-scroll-container::-webkit-scrollbar-thumb {
+  background: #334155;
+  border-radius: 9999px;
+}
+
+/* Oculta barra de rolagem horizontal nos botões de cidades e filtros no celular */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }

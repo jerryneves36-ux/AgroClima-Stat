@@ -18,43 +18,43 @@
 <body class="bg-slate-950 text-slate-100 antialiased min-h-screen flex flex-col">
 
   <!-- Cabeçalho -->
-  <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-4 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold text-xl">
+  <header class="border-b border-slate-800 bg-slate-900/85 backdrop-blur sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-3 sm:px-4 py-2 md:py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-2 md:gap-4">
+      <div class="flex items-center gap-2.5 md:gap-3">
+        <div class="w-8 h-8 md:w-10 md:h-10 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold text-base md:text-xl shrink-0">
           🌱
         </div>
-        <div>
+        <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <h1 class="text-lg md:text-xl font-bold tracking-tight text-white">AgroClima Stat</h1>
-            <span class="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+            <h1 class="text-base md:text-xl font-bold tracking-tight text-white truncate">AgroClima Stat</h1>
+            <span class="text-[10px] md:text-[11px] font-semibold uppercase tracking-wider px-1.5 md:px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0">
               Open-Meteo API
             </span>
           </div>
-          <p class="text-xs text-slate-400">Estatística Climática Descritiva &amp; Motor de Aptidão Agrícola</p>
+          <p class="hidden sm:block text-xs text-slate-400">Estatística Climática Descritiva &amp; Motor de Aptidão Agrícola</p>
         </div>
       </div>
 
       <!-- Busca de Cidade -->
-      <div class="flex items-center gap-2 w-full md:w-auto">
+      <div class="flex items-center gap-1.5 sm:gap-2 w-full md:w-auto">
         <div class="relative flex-1 md:w-72">
           <input
             id="citySearchInput"
             type="text"
             placeholder="Buscar município (ex: Ibititá, Irecê...)"
-            class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 outline-none transition"
+            class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3 md:px-3.5 py-1.5 md:py-2 text-xs md:text-sm text-slate-100 placeholder-slate-500 outline-none transition"
           />
         </div>
         <button
           id="searchBtn"
-          class="bg-emerald-600 hover:bg-emerald-500 text-white font-medium px-4 py-2 rounded-xl text-sm transition flex items-center gap-1.5 shrink-0"
+          class="bg-emerald-600 hover:bg-emerald-500 text-white font-medium px-3 md:px-4 py-1.5 md:py-2 rounded-xl text-xs md:text-sm transition flex items-center gap-1.5 shrink-0"
           title="Buscar dados climáticos"
         >
           Buscar
         </button>
         <button
           id="saveCityBtn"
-          class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-2 rounded-xl text-sm border border-slate-700 transition"
+          class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 md:px-3 py-1.5 md:py-2 rounded-xl text-xs md:text-sm border border-slate-700 transition shrink-0"
           title="Salvar cidade nos atalhos"
         >
           ★
@@ -63,16 +63,17 @@
     </div>
 
     <!-- Barra de Atalhos e Filtro de Janela -->
-    <div class="max-w-7xl mx-auto px-4 pb-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <div id="quickCitiesContainer" class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 no-scrollbar">
+    <div class="max-w-7xl mx-auto px-3 sm:px-4 pb-2 md:pb-3 flex flex-row items-center justify-between gap-2 sm:gap-3">
+      <div id="quickCitiesContainer" class="flex-1 min-w-0 flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar">
         <!-- Preenchido via script.js -->
       </div>
 
-      <div class="flex items-center gap-2 text-xs text-slate-400 shrink-0">
-        <label for="windowSelect" class="font-medium text-slate-300">Janela Estatística:</label>
+      <div class="flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs text-slate-400 shrink-0">
+        <label for="windowSelect" class="hidden sm:inline font-medium text-slate-300">Janela Estatística:</label>
         <select
           id="windowSelect"
-          class="bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 text-slate-200 outline-none focus:border-emerald-500"
+          aria-label="Janela Estatística"
+          class="bg-slate-950 border border-slate-800 rounded-lg px-2 sm:px-2.5 py-1 sm:py-1.5 text-[11px] sm:text-xs text-slate-200 outline-none focus:border-emerald-500 max-w-[145px] sm:max-w-none truncate"
         >
           <option value="all">Ciclo Completo (Últimos 92d + 14d Previsão)</option>
           <option value="past90">Histórico Recente (Últimos 90 dias)</option>
@@ -145,6 +146,11 @@
         </span>
       </div>
 
+      <!-- Filtros rápidos por categoria -->
+      <div id="cropCategoryFilters" class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 sm:flex-wrap no-scrollbar" role="tablist" aria-label="Filtrar culturas por categoria">
+        <!-- Preenchido dinamicamente via script.js -->
+      </div>
+
       <div id="cropCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
         <!-- Preenchido dinamicamente via script.js -->
       </div>
@@ -183,8 +189,8 @@
         <h3 class="text-sm font-semibold text-white">
           Histograma de Distribuição de Frequência das Temperaturas Médias
         </h3>
-        <p class="text-xs text-slate-400 mb-4">
-          Barras em verde esmeralda representam dias dentro da faixa térmica ótima da cultura selecionada
+        <p id="histChartSubtitle" class="text-xs text-slate-400 mb-4">
+          Barras em verde esmeralda representam faixas dentro do intervalo ótimo; barras em cinza/âmbar representam faixas fora do intervalo
         </p>
         <div class="chart-wrapper">
           <canvas id="histChart"></canvas>
@@ -193,24 +199,29 @@
     </section>
 
     <!-- Seção de Histórico Mensal -->
-    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
-      <div>
-        <h3 class="text-base font-semibold text-white">Histórico e Resumo Climático por Mês</h3>
-        <p class="text-xs text-slate-400">
-          Agregação estatística dos dados diários agrupados por calendário mensal
-        </p>
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3 sm:space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-1">
+        <div>
+          <h3 class="text-base font-semibold text-white">Histórico e Resumo Climático por Mês</h3>
+          <p class="text-xs text-slate-400">
+            Agregação estatística dos dados diários agrupados por calendário mensal
+          </p>
+        </div>
+        <span class="sm:hidden text-[11px] text-slate-400">
+          Deslize horizontalmente para ver todas as colunas &rarr;
+        </span>
       </div>
 
-      <div class="overflow-x-auto">
-        <table class="w-full text-left text-xs text-slate-300">
+      <div class="table-scroll-container overflow-x-auto rounded-xl border border-slate-800/70">
+        <table class="w-full min-w-[580px] text-left text-[11px] sm:text-xs text-slate-300">
           <thead class="bg-slate-950 text-slate-400 uppercase tracking-wider border-b border-slate-800">
             <tr>
-              <th class="py-3 px-4">Mês</th>
-              <th class="py-3 px-4">Temp. Média (μ)</th>
-              <th class="py-3 px-4">Temp. Máx Absoluta</th>
-              <th class="py-3 px-4">Chuva Acumulada</th>
-              <th class="py-3 px-4">Demanda ET<sub>0</sub></th>
-              <th class="py-3 px-4">Balanço Hídrico</th>
+              <th class="py-2.5 px-3 sm:py-3 sm:px-4 whitespace-nowrap">Mês</th>
+              <th class="py-2.5 px-3 sm:py-3 sm:px-4 whitespace-nowrap">Temp. Média (μ)</th>
+              <th class="py-2.5 px-3 sm:py-3 sm:px-4 whitespace-nowrap">Temp. Máx Absoluta</th>
+              <th class="py-2.5 px-3 sm:py-3 sm:px-4 whitespace-nowrap">Chuva Acumulada</th>
+              <th class="py-2.5 px-3 sm:py-3 sm:px-4 whitespace-nowrap">Demanda ET<sub>0</sub></th>
+              <th class="py-2.5 px-3 sm:py-3 sm:px-4 whitespace-nowrap">Balanço Hídrico</th>
             </tr>
           </thead>
           <tbody id="monthlyTableBody" class="divide-y divide-slate-800/60">

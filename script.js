@@ -111,10 +111,15 @@ const CROPS_CATALOG = [
   }
 ];
 
+const CROP_CATEGORIES = ["Todas", "Fruticultura", "Grãos", "Horticultura", "Raízes"];
+
 let savedCities = JSON.parse(localStorage.getItem("agroclima_cities")) || DEFAULT_CITIES;
 let currentCity = savedCities[0];
 let rawDailyData = null;
 let selectedCrop = CROPS_CATALOG[0];
+let activeCropCategory = "Todas";
+let lastComputedStats = null;
+let lastComputedTMean = null;
 
 // Instâncias dos gráficos
 let tempChartInstance = null;
@@ -124,6 +129,7 @@ let histChartInstance = null;
 // Inicialização
 document.addEventListener("DOMContentLoaded", () => {
   renderQuickCities();
+  renderCropCategoryFilters();
   loadClimateData(currentCity.lat, currentCity.lon, currentCity.name);
 
   document.getElementById("searchBtn").addEventListener("click", handleCitySearch);
@@ -143,7 +149,7 @@ function renderQuickCities() {
   savedCities.forEach((city) => {
     const isActive = city.name === currentCity.name;
     const btn = document.createElement("button");
-    btn.className = `px-3 py-1.5 rounded-full text-xs font-medium border transition shrink-0 ${
+    btn.className = `px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-medium border transition shrink-0 ${
       isActive
         ? "bg-emerald-500/20 border-emerald-500 text-emerald-300"
         : "bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200"
@@ -153,6 +159,44 @@ function renderQuickCities() {
       currentCity = city;
       renderQuickCities();
       loadClimateData(city.lat, city.lon, city.name);
+    });
+    container.appendChild(btn);
+  });
+}
+
+// Verifica se a cultura pertence à categoria filtrada
+function matchesCropCategory(crop, category) {
+  if (category === "Todas") return true;
+  if (category === "Raízes") return crop.category.toLowerCase().includes("raízes");
+  return crop.category === category;
+}
+
+// Renderiza os botões de filtro rápido de categoria de culturas
+function renderCropCategoryFilters() {
+  const container = document.getElementById("cropCategoryFilters");
+  if (!container) return;
+  container.innerHTML = "";
+
+  CROP_CATEGORIES.forEach((category) => {
+    const isActive = activeCropCategory === category;
+    const count = CROPS_CATALOG.filter((crop) => matchesCropCategory(crop, category)).length;
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.setAttribute("role", "tab");
+    btn.setAttribute("aria-selected", String(isActive));
+    btn.className = `px-3 py-1.5 rounded-full text-xs font-medium border transition shrink-0 flex items-center gap-1.5 ${
+      isActive
+        ? "bg-emerald-500/20 border-emerald-500 text-emerald-300"
+        : "bg-slate-950/70 border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700"
+    }`;
+    btn.innerHTML = `<span>${category}</span><span class="text-[10px] opacity-75">(${count})</span>`;
+    btn.addEventListener("click", () => {
+      activeCropCategory = category;
+      renderCropCategoryFilters();
+      if (lastComputedStats && lastComputedTMean) {
+        renderCropRecommendations(lastComputedStats, lastComputedTMean);
+      }
     });
     container.appendChild(btn);
   });
@@ -271,6 +315,9 @@ function updateDashboard() {
   }
 
   const stats = calculateDescriptiveStats(tMean, tMax, tMin, rain, et0);
+  lastComputedStats = stats;
+  lastComputedTMean = tMean;
+
   renderStatsCards(stats, dates.length);
   renderCropRecommendations(stats, tMean);
   renderCharts(dates, tMax, tMean, tMin, rain, et0);
@@ -347,8 +394,9 @@ function renderCropRecommendations(stats, tMeanArray) {
 
   // Ajusta exigência hídrica proporcionalmente ao número de dias analisados
   const periodFactor = stats.n / 90;
+  const filteredCrops = CROPS_CATALOG.filter((crop) => matchesCropCategory(crop, activeCropCategory));
 
-  CROPS_CATALOG.forEach((crop) => {
+  filteredCrops.forEach((crop) => {
     const daysInComfort = tMeanArray.filter((t) => t >= crop.tMin && t <= crop.tMax).length;
     const comfortPct = Math.round((daysInComfort / stats.n) * 100);
     const scaledWaterNeed = crop.waterNeedMm90d * periodFactor;
@@ -500,7 +548,66 @@ function renderCharts(dates, tMax, tMean, tMin, rain, et0) {
   });
 
   // 3. Histograma de Frequência das Temperaturas Médias
-  const bins = buildHistogramBins(tMean, 1.5);
+  const bins = buildHistogramBins(tMean, 1);
+  const binStates = bins.ranges.map(({ low, high }) => {
+    // Apenas faixas inteiramente contidas no intervalo ótimo ficam em verde esmeralda
+    if (low >= selectedCrop.tMin && high <= selectedCrop.tMax) {
+      return { color: "#10b981", status: "Dentro da faixa ótima" };
+    }
+    if (high > selectedCrop.tMax) {
+      return { color: "#f59e0b", status: "Acima da faixa ótima" };
+    }
+    return { color: "#64748b", status: "Abaixo da faixa ótima" };
+  });
+
+  const histSubtitleEl = document.getElementById("histChartSubtitle");
+  if (histSubtitleEl) {
+    histSubtitleEl.textContent = `Faixa ótima de ${selectedCrop.name} (${selectedCrop.tMin}°C a ${selectedCrop.tMax}°C): verde esmeralda dentro do intervalo; cinza (abaixo) e âmbar (acima) fora do intervalo`;
+  }
+
+  const histOptions = getCommonChartOptions(" dias");
+  histOptions.plugins = {
+    legend: {
+      onClick: () => {},
+      labels: {
+        color: "#cbd5e1",
+        font: { size: 11 },
+        boxWidth: 12,
+        generateLabels: () => [
+          {
+            text: `Faixa ótima (${selectedCrop.tMin}–${selectedCrop.tMax}°C)`,
+            fillStyle: "#10b981",
+            strokeStyle: "#10b981",
+            fontColor: "#cbd5e1",
+            hidden: false
+          },
+          {
+            text: `Abaixo (< ${selectedCrop.tMin}°C)`,
+            fillStyle: "#64748b",
+            strokeStyle: "#64748b",
+            fontColor: "#cbd5e1",
+            hidden: false
+          },
+          {
+            text: `Acima (> ${selectedCrop.tMax}°C)`,
+            fillStyle: "#f59e0b",
+            strokeStyle: "#f59e0b",
+            fontColor: "#cbd5e1",
+            hidden: false
+          }
+        ]
+      }
+    },
+    tooltip: {
+      callbacks: {
+        afterLabel: (context) => {
+          const info = binStates[context.dataIndex];
+          return info ? `Status: ${info.status}` : "";
+        }
+      }
+    }
+  };
+
   histChartInstance = new Chart(ctxHist, {
     type: "bar",
     data: {
@@ -509,33 +616,36 @@ function renderCharts(dates, tMax, tMean, tMin, rain, et0) {
         {
           label: "Frequência (Nº de dias)",
           data: bins.counts,
-          backgroundColor: bins.midpoints.map((m) =>
-            m >= selectedCrop.tMin && m <= selectedCrop.tMax ? "#10b981" : "#475569"
-          ),
+          backgroundColor: binStates.map((s) => s.color),
           borderRadius: 6
         }
       ]
     },
-    options: getCommonChartOptions(" dias")
+    options: histOptions
   });
 }
 
-function buildHistogramBins(values, step) {
+function buildHistogramBins(values, step = 1) {
   const min = Math.floor(Math.min(...values));
-  const max = Math.ceil(Math.max(...values));
+  let max = Math.ceil(Math.max(...values));
+  if (max <= min) {
+    max = min + step;
+  }
+
   const labels = [];
   const counts = [];
-  const midpoints = [];
+  const ranges = [];
 
   for (let b = min; b < max; b += step) {
     const low = b;
     const high = b + step;
-    const count = values.filter((v) => v >= low && (high >= max ? v <= high : v < high)).length;
+    const isLast = high >= max;
+    const count = values.filter((v) => v >= low && (isLast ? v <= high : v < high)).length;
     labels.push(`${low.toFixed(1)}–${high.toFixed(1)}°C`);
     counts.push(count);
-    midpoints.push((low + high) / 2);
+    ranges.push({ low, high });
   }
-  return { labels, counts, midpoints };
+  return { labels, counts, ranges };
 }
 
 function getCommonChartOptions(unitSuffix) {
@@ -626,12 +736,12 @@ function renderMonthlyHistory(rawDailyData) {
     const tr = document.createElement("tr");
     tr.className = "hover:bg-slate-800/40 transition";
     tr.innerHTML = `
-      <td class="py-3 px-4 font-semibold text-white">${monthLabel}</td>
-      <td class="py-3 px-4">${meanTemp.toFixed(1)} °C</td>
-      <td class="py-3 px-4 text-orange-400">${maxAbsolute.toFixed(1)} °C</td>
-      <td class="py-3 px-4 text-sky-400">${data.rainSum.toFixed(1)} mm</td>
-      <td class="py-3 px-4 text-rose-400">${data.et0Sum.toFixed(1)} mm</td>
-      <td class="py-3 px-4 font-semibold ${balance >= 0 ? "text-emerald-400" : "text-amber-400"}">
+      <td class="py-2.5 px-3 sm:py-3 sm:px-4 font-semibold text-white whitespace-nowrap">${monthLabel}</td>
+      <td class="py-2.5 px-3 sm:py-3 sm:px-4 whitespace-nowrap">${meanTemp.toFixed(1)} °C</td>
+      <td class="py-2.5 px-3 sm:py-3 sm:px-4 text-orange-400 whitespace-nowrap">${maxAbsolute.toFixed(1)} °C</td>
+      <td class="py-2.5 px-3 sm:py-3 sm:px-4 text-sky-400 whitespace-nowrap">${data.rainSum.toFixed(1)} mm</td>
+      <td class="py-2.5 px-3 sm:py-3 sm:px-4 text-rose-400 whitespace-nowrap">${data.et0Sum.toFixed(1)} mm</td>
+      <td class="py-2.5 px-3 sm:py-3 sm:px-4 font-semibold whitespace-nowrap ${balance >= 0 ? "text-emerald-400" : "text-amber-400"}">
         ${balance >= 0 ? "+" : ""}${balance.toFixed(1)} mm
       </td>
     `;
