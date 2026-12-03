@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="AgroClima Stat">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f241d"/>
+      <stop offset="100%" stop-color="#091511"/>
+    </linearGradient>
+    <linearGradient id="leafMain" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#34d399"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+    <linearGradient id="leafSec" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#6ee7b7"/>
+      <stop offset="100%" stop-color="#10b981"/>
+    </linearGradient>
+    <linearGradient id="drop" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#0284c7"/>
+    </linearGradient>
+  </defs>
+  <!-- Fundo arredondado para contextos any/favicon -->
+  <rect x="24" y="24" width="464" height="464" rx="108" fill="url(#bg)" stroke="#10b981" stroke-opacity="0.35" stroke-width="12"/>
+  <!-- Linhas sutis de horizonte/solo -->
+  <path d="M124 374 C180 356, 332 356, 388 374" fill="none" stroke="#10b981" stroke-opacity="0.45" stroke-width="14" stroke-linecap="round"/>
+  <!-- Haste central do broto -->
+  <path d="M256 364 L256 220" fill="none" stroke="#34d399" stroke-width="20" stroke-linecap="round"/>
+  <!-- Folha direita principal -->
+  <path d="M256 268 C256 178, 326 130, 396 142 C394 222, 340 278, 256 268 Z" fill="url(#leafMain)"/>
+  <path d="M266 258 C306 226, 344 192, 376 160" fill="none" stroke="#a7f3d0" stroke-opacity="0.55" stroke-width="7" stroke-linecap="round"/>
+  <!-- Folha esquerda -->
+  <path d="M256 294 C256 218, 198 176, 134 188 C136 256, 184 304, 256 294 Z" fill="url(#leafSec)"/>
+  <path d="M246 284 C214 258, 184 230, 156 204" fill="none" stroke="#ecfdf5" stroke-opacity="0.5" stroke-width="6" stroke-linecap="round"/>
+  <!-- Gota climática superior -->
+  <path d="M256 98 C256 98, 224 142, 224 166 C224 184, 238 198, 256 198 C274 198, 288 184, 288 166 C288 142, 256 98, 256 98 Z" fill="url(#drop)"/>
+</svg>

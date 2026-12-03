@@ -1,24 +1,432 @@
-body {
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+/* ==========================================================================
+   AgroClima Stat — Tokens de Tema (Modo Noturno + Modo Campo Alto Contraste)
+   Fontes 100% nativas do sistema + suporte a Safe Area (iOS/Android PWA)
+   ========================================================================== */
+
+:root {
+  color-scheme: dark;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+
+  /* Superfícies (Ardósia-mata profunda, sem halation) */
+  --bg-canvas: #0c1311;
+  --bg-surface: #131e1b;
+  --bg-surface-emphasis: #162420;
+  --bg-elevated: #0e1815;
+  --bg-header: rgba(12, 19, 17, 0.92);
+  --bg-input: #0a110f;
+  --bg-segmented: #0a110f;
+
+  /* Bordas */
+  --border-subtle: #233530;
+  --border-strong: #314b43;
+
+  /* Tipografia */
+  --text-primary: #f1f5f3;
+  --text-secondary: #b9cac4;
+  --text-muted: #869c95;
+
+  /* Acentos semânticos */
+  --accent-agro: #10b981;
+  --accent-agro-hover: #059669;
+  --accent-agro-text: #34d399;
+  --accent-water-text: #38bdf8;
+  --accent-warning-text: #fbbf24;
+  --accent-danger-text: #fb7185;
+
+  /* Semáforos (fundo / borda / texto) */
+  --pill-good-bg: rgba(16, 185, 129, 0.16);
+  --pill-good-border: rgba(52, 211, 153, 0.45);
+  --pill-good-text: #6ee7b7;
+
+  --pill-info-bg: rgba(14, 165, 233, 0.16);
+  --pill-info-border: rgba(56, 189, 248, 0.45);
+  --pill-info-text: #7dd3fc;
+
+  --pill-warn-bg: rgba(245, 158, 11, 0.16);
+  --pill-warn-border: rgba(251, 191, 36, 0.48);
+  --pill-warn-text: #fcd34d;
+
+  --pill-danger-bg: rgba(244, 63, 94, 0.16);
+  --pill-danger-border: rgba(251, 113, 133, 0.48);
+  --pill-danger-text: #fda4af;
+
+  --pill-neutral-bg: rgba(148, 163, 184, 0.12);
+  --pill-neutral-border: rgba(148, 163, 184, 0.3);
+  --pill-neutral-text: #cbd5e1;
+
+  --scrollbar-thumb: #314b43;
+  --scrollbar-track: #0e1815;
 }
 
+/* Modo Campo: Tema Claro de Alto Contraste (AAA) para leitura sob sol direto */
+:root[data-theme="field"] {
+  color-scheme: light;
+
+  --bg-canvas: #f6f7f4;
+  --bg-surface: #ffffff;
+  --bg-surface-emphasis: #ffffff;
+  --bg-elevated: #eef2ee;
+  --bg-header: rgba(246, 247, 244, 0.96);
+  --bg-input: #ffffff;
+  --bg-segmented: #e7ede9;
+
+  --border-subtle: #c5d1cc;
+  --border-strong: #8ea59c;
+
+  --text-primary: #0b1714;
+  --text-secondary: #2b4039;
+  --text-muted: #4b625a;
+
+  --accent-agro: #047857;
+  --accent-agro-hover: #065f46;
+  --accent-agro-text: #047857;
+  --accent-water-text: #0369a1;
+  --accent-warning-text: #b45309;
+  --accent-danger-text: #b91c1c;
+
+  --pill-good-bg: #dcfce7;
+  --pill-good-border: #15803d;
+  --pill-good-text: #14532d;
+
+  --pill-info-bg: #e0f2fe;
+  --pill-info-border: #0369a1;
+  --pill-info-text: #0c4a6e;
+
+  --pill-warn-bg: #fef3c7;
+  --pill-warn-border: #b45309;
+  --pill-warn-text: #78350f;
+
+  --pill-danger-bg: #ffe4e6;
+  --pill-danger-border: #be123c;
+  --pill-danger-text: #881337;
+
+  --pill-neutral-bg: #e2e8f0;
+  --pill-neutral-border: #64748b;
+  --pill-neutral-text: #1e293b;
+
+  --scrollbar-thumb: #94a3b8;
+  --scrollbar-track: #e2e8f0;
+}
+
+body {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+}
+
+/* Superfícies e bordas semânticas */
+.surface-canvas {
+  background-color: var(--bg-canvas);
+}
+
+.surface-card {
+  background-color: var(--bg-surface);
+}
+
+.surface-card-emphasis {
+  background-color: var(--bg-surface-emphasis);
+  border-width: 1.5px;
+}
+
+.surface-elevated {
+  background-color: var(--bg-elevated);
+}
+
+.surface-header {
+  background-color: var(--bg-header);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.border-subtle {
+  border-color: var(--border-subtle);
+}
+
+.text-primary {
+  color: var(--text-primary);
+}
+
+.text-secondary {
+  color: var(--text-secondary);
+}
+
+.text-muted {
+  color: var(--text-muted);
+}
+
+.text-agro-strong {
+  color: var(--accent-agro-text);
+}
+
+.text-water-strong {
+  color: var(--accent-water-text);
+}
+
+.text-warning-strong {
+  color: var(--accent-warning-text);
+}
+
+.text-danger-strong {
+  color: var(--accent-danger-text);
+}
+
+/* Números tabulares em KPIs e tabelas */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi-number {
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+}
+
+/* Safe areas para PWA standalone (iPhone notch / barra de gestos) */
+.safe-top {
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+.safe-bottom {
+  padding-bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+/* Entradas e botões acessíveis */
+.input-field {
+  background-color: var(--bg-input);
+  border: 1.5px solid var(--border-subtle);
+  color: var(--text-primary);
+}
+
+.input-field::placeholder {
+  color: var(--text-muted);
+}
+
+.input-field:focus {
+  border-color: var(--accent-agro);
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25);
+}
+
+.btn-primary {
+  background-color: var(--accent-agro);
+  color: #ffffff;
+  border: 1.5px solid transparent;
+}
+
+.btn-primary:hover {
+  background-color: var(--accent-agro-hover);
+}
+
+.btn-secondary {
+  background-color: var(--bg-elevated);
+  color: var(--text-primary);
+  border: 1.5px solid var(--border-subtle);
+}
+
+.btn-secondary:hover {
+  border-color: var(--border-strong);
+}
+
+button:focus-visible,
+select:focus-visible,
+input:focus-visible,
+[role="button"]:focus-visible {
+  outline: 2px solid var(--accent-agro);
+  outline-offset: 2px;
+}
+
+/* Pílulas semânticas (cor + ícone/texto) */
+.status-pill {
+  border: 1px solid transparent;
+}
+
+.status-good {
+  background-color: var(--pill-good-bg);
+  border-color: var(--pill-good-border);
+  color: var(--pill-good-text);
+}
+
+.status-info {
+  background-color: var(--pill-info-bg);
+  border-color: var(--pill-info-border);
+  color: var(--pill-info-text);
+}
+
+.status-warn {
+  background-color: var(--pill-warn-bg);
+  border-color: var(--pill-warn-border);
+  color: var(--pill-warn-text);
+}
+
+.status-danger {
+  background-color: var(--pill-danger-bg);
+  border-color: var(--pill-danger-border);
+  color: var(--pill-danger-text);
+}
+
+.status-neutral {
+  background-color: var(--pill-neutral-bg);
+  border-color: var(--pill-neutral-border);
+  color: var(--pill-neutral-text);
+}
+
+.status-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 9999px;
+  background-color: currentColor;
+  flex-shrink: 0;
+}
+
+/* Barra de escala VPD (0,0 a 2,4 kPa) */
+.vpd-meter {
+  background: linear-gradient(
+    90deg,
+    #38bdf8 0%,
+    #38bdf8 17%,
+    #10b981 33%,
+    #10b981 52%,
+    #f59e0b 67%,
+    #ef4444 84%,
+    #dc2626 100%
+  );
+  border: 1px solid var(--border-subtle);
+}
+
+.meter-marker {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  background-color: #ffffff;
+  border: 3px solid #0b1714;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  transition: left 0.25s ease;
+}
+
+/* Controle segmentado de textura do solo */
+.segmented-control {
+  background-color: var(--bg-segmented);
+  border: 1px solid var(--border-subtle);
+}
+
+.texture-btn {
+  color: var(--text-secondary);
+}
+
+.texture-btn[aria-checked="true"] {
+  background-color: var(--accent-agro);
+  color: #ffffff;
+}
+
+/* Cartões de cidades rápidas e filtros de culturas */
+.chip-btn {
+  background-color: var(--bg-elevated);
+  border: 1.5px solid var(--border-subtle);
+  color: var(--text-secondary);
+}
+
+.chip-btn:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.chip-btn-active {
+  background-color: var(--pill-good-bg);
+  border: 1.5px solid var(--accent-agro);
+  color: var(--pill-good-text);
+}
+
+.crop-card {
+  background-color: var(--bg-elevated);
+  border: 1.5px solid var(--border-subtle);
+}
+
+.crop-card:hover {
+  border-color: var(--border-strong);
+}
+
+.crop-card-selected {
+  background-color: var(--bg-surface-emphasis);
+  border: 2px solid var(--accent-agro);
+}
+
+/* Banner de atualização do Service Worker e Toast */
+.banner-update {
+  background-color: var(--pill-good-bg);
+  border-color: var(--pill-good-border);
+  color: var(--text-primary);
+}
+
+.toast-box {
+  background-color: var(--text-primary);
+  color: var(--bg-canvas);
+  border: 1px solid var(--border-strong);
+}
+
+/* Contêiner responsivo para Chart.js v4 */
 .chart-wrapper {
   position: relative;
-  height: 250px;
+  height: 260px;
   width: 100%;
+}
+
+.chart-wrapper-wide {
+  height: 270px;
 }
 
 @media (min-width: 640px) {
   .chart-wrapper {
-    height: 290px;
+    height: 300px;
+  }
+
+  .chart-wrapper-wide {
+    height: 320px;
   }
 }
 
-/* Rolagem horizontal suave para tabela mensal no mobile */
+/* Tabela mensal com coluna fixa à esquerda no mobile */
+.table-head {
+  background-color: var(--bg-elevated);
+  color: var(--text-secondary);
+}
+
+.table-divider > tr + tr {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.table-row:hover {
+  background-color: var(--bg-elevated);
+}
+
+.sticky-col {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background-color: inherit;
+}
+
+thead .sticky-col {
+  background-color: var(--bg-elevated);
+}
+
+tbody .sticky-col {
+  background-color: var(--bg-surface);
+}
+
+tbody .table-row:hover .sticky-col {
+  background-color: var(--bg-elevated);
+}
+
+/* Rolagem horizontal suave */
 .table-scroll-container {
   -webkit-overflow-scrolling: touch;
   scrollbar-width: thin;
-  scrollbar-color: #334155 #0f172a;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
 
 .table-scroll-container::-webkit-scrollbar {
@@ -26,16 +434,15 @@ body {
 }
 
 .table-scroll-container::-webkit-scrollbar-track {
-  background: #0f172a;
+  background: var(--scrollbar-track);
   border-radius: 9999px;
 }
 
 .table-scroll-container::-webkit-scrollbar-thumb {
-  background: #334155;
+  background: var(--scrollbar-thumb);
   border-radius: 9999px;
 }
 
-/* Oculta barra de rolagem horizontal nos botões de cidades e filtros no celular */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -43,4 +450,11 @@ body {
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }

@@ -1,2 +1,9 @@
 # Regras locais pessoais
 GEMINI.md
+
+# Relatórios de pesquisa e diagnóstico locais
+diagnostico_pwa_agroclima.md
+relatorio_*.md
+
+# Artefatos temporários de teste/automação
+.playwright-cli/

@@ -1,153 +1,386 @@
 <!DOCTYPE html>
-<html lang="pt-BR" class="dark">
+<html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AgroClima Stat | Estatística Climática e Aptidão Agrícola</title>
-  <!-- Tailwind CSS via CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Chart.js -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <!-- Fonte Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <!-- CSS Local -->
-  <link rel="stylesheet" href="style.css" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>AgroClima Stat — Estatística Climática e Aptidão Agrícola</title>
+  <meta name="description" content="Painel agrometeorológico offline para campo: estatística climática, ET0, VPD, umidade do solo e aptidão de culturas via Open-Meteo." />
+
+  <!-- Meta tags PWA (Android e iOS) -->
+  <meta id="themeColorMeta" name="theme-color" content="#0c1311" />
+  <meta name="theme-color" content="#f6f7f4" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0c1311" media="(prefers-color-scheme: dark)" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="AgroClima" />
+
+  <!-- Manifesto e ícones com caminhos relativos para GitHub Pages (/AgroClima-Stat/) -->
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./favicon.ico" sizes="32x32" />
+  <link rel="icon" href="./icons/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+
+  <!-- Aplica tema salvo antes da primeira pintura (evita flash sob sol no campo) -->
+  <script>
+    (function () {
+      try {
+        var savedTheme = localStorage.getItem("agroclima-stat-theme");
+        if (savedTheme === "field") {
+          document.documentElement.setAttribute("data-theme", "field");
+          var meta = document.getElementById("themeColorMeta");
+          if (meta) meta.setAttribute("content", "#f6f7f4");
+        }
+      } catch (_) {}
+    })();
+  </script>
+
+  <!-- CSS estático pré-compilado (100% offline, sem CDN externo) -->
+  <link rel="stylesheet" href="./assets/tailwind.min.css" />
+  <link rel="stylesheet" href="./style.css" />
+
+  <!-- Chart.js local vendored (100% offline) -->
+  <script defer src="./vendor/chart.umd.min.js"></script>
 </head>
-<body class="bg-slate-950 text-slate-100 antialiased min-h-screen flex flex-col">
+<body class="surface-canvas text-primary antialiased min-h-screen flex flex-col">
 
-  <!-- Cabeçalho -->
-  <header class="border-b border-slate-800 bg-slate-900/85 backdrop-blur sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-3 sm:px-4 py-2 md:py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-2 md:gap-4">
-      <div class="flex items-center gap-2.5 md:gap-3">
-        <div class="w-8 h-8 md:w-10 md:h-10 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold text-base md:text-xl shrink-0">
-          🌱
-        </div>
-        <div class="min-w-0">
-          <div class="flex items-center gap-2">
-            <h1 class="text-base md:text-xl font-bold tracking-tight text-white truncate">AgroClima Stat</h1>
-            <span class="text-[10px] md:text-[11px] font-semibold uppercase tracking-wider px-1.5 md:px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0">
-              Open-Meteo API
-            </span>
-          </div>
-          <p class="hidden sm:block text-xs text-slate-400">Estatística Climática Descritiva &amp; Motor de Aptidão Agrícola</p>
-        </div>
-      </div>
-
-      <!-- Busca de Cidade -->
-      <div class="flex items-center gap-1.5 sm:gap-2 w-full md:w-auto">
-        <div class="relative flex-1 md:w-72">
-          <input
-            id="citySearchInput"
-            type="text"
-            placeholder="Buscar município (ex: Ibititá, Irecê...)"
-            class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-xl px-3 md:px-3.5 py-1.5 md:py-2 text-xs md:text-sm text-slate-100 placeholder-slate-500 outline-none transition"
-          />
-        </div>
-        <button
-          id="searchBtn"
-          class="bg-emerald-600 hover:bg-emerald-500 text-white font-medium px-3 md:px-4 py-1.5 md:py-2 rounded-xl text-xs md:text-sm transition flex items-center gap-1.5 shrink-0"
-          title="Buscar dados climáticos"
-        >
-          Buscar
-        </button>
-        <button
-          id="saveCityBtn"
-          class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-2.5 md:px-3 py-1.5 md:py-2 rounded-xl text-xs md:text-sm border border-slate-700 transition shrink-0"
-          title="Salvar cidade nos atalhos"
-        >
-          ★
-        </button>
-      </div>
+  <!-- Banner de atualização do Service Worker (oculto por padrão) -->
+  <div id="swUpdateBanner" class="hidden banner-update border-b px-4 py-2.5 text-xs sm:text-sm" role="status" aria-live="polite">
+    <div class="max-w-7xl mx-auto flex items-center justify-between gap-3">
+      <span class="font-medium">Nova versão do AgroClima Stat pronta para uso offline.</span>
+      <button id="swUpdateBtn" type="button" class="btn-primary px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0">
+        Atualizar agora
+      </button>
     </div>
+  </div>
 
-    <!-- Barra de Atalhos e Filtro de Janela -->
-    <div class="max-w-7xl mx-auto px-3 sm:px-4 pb-2 md:pb-3 flex flex-row items-center justify-between gap-2 sm:gap-3">
-      <div id="quickCitiesContainer" class="flex-1 min-w-0 flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar">
-        <!-- Preenchido via script.js -->
+  <!-- Cabeçalho utilitário -->
+  <header class="surface-header border-b border-subtle sticky top-0 z-30 safe-top">
+    <div class="max-w-7xl mx-auto px-3 sm:px-4 py-2.5 md:py-3.5 flex flex-col gap-2.5">
+
+      <!-- Linha 1: Marca + Controles de Campo/PWA + Busca -->
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 lg:gap-4">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <img
+              src="./icons/favicon.svg"
+              alt="Ícone AgroClima Stat"
+              width="38"
+              height="38"
+              class="w-9 h-9 md:w-10 md:h-10 rounded-xl shrink-0"
+            />
+            <div class="min-w-0">
+              <h1 class="text-base md:text-lg font-bold tracking-tight text-primary truncate leading-tight">
+                AgroClima Stat
+              </h1>
+              <p class="hidden sm:block text-xs text-muted leading-snug">
+                Agrometeorologia descritiva e aptidão agrícola para uso em campo
+              </p>
+            </div>
+          </div>
+
+          <!-- Ações rápidas: Instalar PWA + Alternar Modo Campo (Claro/Escuro) -->
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button
+              id="installPwaBtn"
+              type="button"
+              class="hidden btn-secondary min-h-10 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold items-center gap-1.5"
+              title="Instalar AgroClima Stat no celular"
+            >
+              <span aria-hidden="true">↓</span>
+              <span>Instalar</span>
+            </button>
+
+            <button
+              id="themeToggleBtn"
+              type="button"
+              class="btn-secondary min-h-10 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5"
+              aria-pressed="false"
+              title="Alternar entre Modo Noturno e Modo Campo (alto contraste sob sol)"
+            >
+              <span id="themeToggleIcon" aria-hidden="true">☀</span>
+              <span id="themeToggleLabel">Modo Campo</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Busca de município -->
+        <div class="flex items-center gap-1.5 sm:gap-2 w-full lg:w-auto">
+          <div class="relative flex-1 lg:w-72">
+            <label for="citySearchInput" class="sr-only">Buscar município</label>
+            <input
+              id="citySearchInput"
+              type="search"
+              inputmode="search"
+              autocomplete="off"
+              placeholder="Buscar município (ex: Ibititá, Irecê...)"
+              class="input-field w-full min-h-11 rounded-xl px-3.5 py-2 text-sm outline-none transition"
+            />
+          </div>
+          <button
+            id="searchBtn"
+            type="button"
+            class="btn-primary min-h-11 px-4 py-2 rounded-xl text-sm font-semibold transition flex items-center gap-1.5 shrink-0"
+          >
+            Buscar
+          </button>
+          <button
+            id="saveCityBtn"
+            type="button"
+            class="btn-secondary min-h-11 min-w-11 px-3 py-2 rounded-xl text-sm font-semibold transition shrink-0 flex items-center justify-center"
+            title="Salvar município nos atalhos"
+            aria-label="Salvar município nos atalhos"
+          >
+            ★
+          </button>
+        </div>
       </div>
 
-      <div class="flex items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs text-slate-400 shrink-0">
-        <label for="windowSelect" class="hidden sm:inline font-medium text-slate-300">Janela Estatística:</label>
-        <select
-          id="windowSelect"
-          aria-label="Janela Estatística"
-          class="bg-slate-950 border border-slate-800 rounded-lg px-2 sm:px-2.5 py-1 sm:py-1.5 text-[11px] sm:text-xs text-slate-200 outline-none focus:border-emerald-500 max-w-[145px] sm:max-w-none truncate"
+      <!-- Linha 2: Atalhos de municípios (com selo de cache offline) + Janela Estatística -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div
+          id="quickCitiesContainer"
+          class="flex-1 min-w-0 flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5 sm:pb-0"
+          aria-label="Municípios salvos"
         >
-          <option value="all">Ciclo Completo (Últimos 92d + 14d Previsão)</option>
-          <option value="past90">Histórico Recente (Últimos 90 dias)</option>
-          <option value="past30">Curto Prazo (Últimos 30 dias)</option>
-          <option value="forecast14">Previsão Futura (Próximos 14 dias)</option>
-        </select>
+          <!-- Preenchido via script.js -->
+        </div>
+
+        <div class="flex items-center gap-2 text-xs text-secondary shrink-0">
+          <label for="windowSelect" class="font-medium shrink-0">Janela:</label>
+          <select
+            id="windowSelect"
+            aria-label="Janela estatística"
+            class="input-field min-h-10 rounded-xl px-3 py-1.5 text-xs font-medium outline-none flex-1 sm:flex-none"
+          >
+            <option value="all">Ciclo completo (92d + 14d previsão)</option>
+            <option value="past90">Histórico recente (últimos 90 dias)</option>
+            <option value="past30">Curto prazo (últimos 30 dias)</option>
+            <option value="forecast14">Previsão futura (próximos 14 dias)</option>
+          </select>
+        </div>
       </div>
     </div>
   </header>
 
-  <!-- Conteúdo Principal -->
-  <main class="max-w-7xl mx-auto px-4 py-6 flex-1 w-full space-y-6">
+  <!-- Toast de feedback não-intrusivo (substitui alert()) -->
+  <div
+    id="appToast"
+    class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 max-w-md w-[calc(100%-2rem)] toast-box rounded-xl px-4 py-3 text-sm font-medium shadow-lg"
+    role="status"
+    aria-live="polite"
+  ></div>
 
-    <!-- Status e Localização Ativa -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-900/60 border border-slate-800/80 rounded-2xl p-4">
-      <div>
-        <div class="flex items-center gap-2">
-          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-          <h2 id="activeLocationTitle" class="text-base md:text-lg font-semibold text-white">Carregando estação...</h2>
-        </div>
-        <p id="activeLocationMeta" class="text-xs text-slate-400 mt-0.5">Consultando coordenadas e séries diárias...</p>
-      </div>
-      <div id="sampleSizeBadge" class="text-xs bg-slate-950 border border-slate-800 px-3 py-1.5 rounded-lg text-slate-300 self-start sm:self-center">
-        Amostra: -- dias
-      </div>
+  <!-- Conteúdo Principal -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-4 py-5 flex-1 w-full space-y-6">
+
+    <!-- Dica dispensável para instalação no iOS Safari -->
+    <div id="iosInstallHint" class="hidden surface-card border border-subtle rounded-2xl px-4 py-3 text-xs sm:text-sm flex items-start justify-between gap-3">
+      <p class="text-secondary leading-relaxed">
+        <strong class="text-primary">Use offline no iPhone/iPad:</strong> toque em <strong>Compartilhar</strong> e escolha <strong>Adicionar à Tela de Início</strong> para manter os dados salvos no campo.
+      </p>
+      <button
+        id="dismissIosHintBtn"
+        type="button"
+        class="btn-secondary px-2.5 py-1 rounded-lg text-xs font-semibold shrink-0"
+        aria-label="Fechar dica de instalação no iOS"
+      >
+        Fechar
+      </button>
     </div>
 
-    <!-- 4 Cartões de Estatística Descritiva -->
-    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <!-- Temperatura Média -->
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-        <span class="text-xs font-medium text-slate-400">Temperatura Média (μ)</span>
-        <div class="text-2xl font-bold text-white mt-1" id="statMeanTemp">-- °C</div>
-        <p class="text-xs text-slate-400 mt-2" id="statMedianTemp">Mediana: -- °C | Amplitude: -- °C</p>
+    <!-- Faixa Operacional: Estação Ativa, Status Online/Offline e Atualização -->
+    <section class="surface-card border border-subtle rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-3.5">
+      <div class="space-y-1 min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 id="activeLocationTitle" class="text-lg md:text-xl font-bold text-primary tracking-tight">
+            Carregando estação...
+          </h2>
+          <span id="connectivityBadge" class="status-pill status-neutral text-xs font-semibold px-2.5 py-1 rounded-full inline-flex items-center gap-1.5">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="connectivityText">Sincronizando...</span>
+          </span>
+        </div>
+        <p id="activeLocationMeta" class="text-xs sm:text-sm text-secondary leading-relaxed">
+          Consultando coordenadas e séries agrometeorológicas...
+        </p>
+        <p id="offlineCacheBanner" class="hidden text-xs font-medium text-warning-strong pt-0.5"></p>
       </div>
 
-      <!-- Dispersão / Desvio Padrão -->
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-        <span class="text-xs font-medium text-slate-400">Desvio Padrão Térmico (σ)</span>
-        <div class="text-2xl font-bold text-amber-400 mt-1" id="statStdTemp">-- °C</div>
-        <p class="text-xs text-slate-400 mt-2" id="statCvTemp">Coef. de Variação (CV): --%</p>
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        <span id="sampleSizeBadge" class="surface-elevated border border-subtle text-xs font-semibold px-3 py-2 rounded-xl text-secondary tabular-nums">
+          Amostra: -- dias
+        </span>
+        <button
+          id="refreshDataBtn"
+          type="button"
+          class="btn-secondary min-h-10 px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5"
+          title="Atualizar dados climáticos da estação ativa"
+        >
+          <span aria-hidden="true">↻</span>
+          <span id="refreshBtnLabel">Atualizar</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Destaque de Manejo de Campo: VPD e Umidade do Solo (Zona Radicular) -->
+    <section aria-labelledby="fieldIndicatorsHeading" class="space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">
+        <h3 id="fieldIndicatorsHeading" class="text-base font-bold text-primary">
+          Condições imediatas de campo
+        </h3>
+        <p class="text-xs text-muted">
+          Leituras horárias recentes (Open-Meteo) para decisão rápida de manejo e irrigação
+        </p>
       </div>
 
-      <!-- Precipitação Acumulada -->
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-        <span class="text-xs font-medium text-slate-400">Precipitação Acumulada</span>
-        <div class="text-2xl font-bold text-sky-400 mt-1" id="statRainSum">-- mm</div>
-        <p class="text-xs text-slate-400 mt-2" id="statRainDays">Dias chuvosos (&ge; 1 mm): --</p>
-      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- Card 1: VPD (Déficit de Pressão de Vapor) -->
+        <article class="surface-card surface-card-emphasis border border-subtle rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3.5">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <h4 class="text-sm font-semibold text-primary">Déficit de pressão de vapor (VPD)</h4>
+              <p class="text-xs text-muted mt-0.5">Demanda evaporativa do ar sobre as folhas</p>
+            </div>
+            <span id="vpdStatusPill" class="status-pill status-neutral text-xs font-semibold px-2.5 py-1 rounded-full shrink-0">
+              --
+            </span>
+          </div>
 
-      <!-- Evapotranspiração e Balanço Hídrico -->
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-        <span class="text-xs font-medium text-slate-400">Balanço Hídrico (Chuva - ET<sub>0</sub>)</span>
-        <div class="text-2xl font-bold text-emerald-400 mt-1" id="statWaterBalance">-- mm</div>
-        <p class="text-xs text-slate-400 mt-2" id="statEt0Sum">Demanda ET<sub>0</sub> acumulada: -- mm</p>
+          <div class="flex items-baseline gap-2.5 flex-wrap">
+            <div class="kpi-number text-3xl sm:text-4xl font-bold text-primary tabular-nums" id="statVpdCurrent">--</div>
+            <span class="text-sm font-semibold text-secondary">kPa agora</span>
+            <span class="text-xs text-muted ml-auto tabular-nums" id="statVpdPeak">Pico hoje: -- kPa</span>
+          </div>
+
+          <!-- Barra de referência VPD (0 a 2,4 kPa) -->
+          <div class="space-y-1.5">
+            <div class="vpd-meter relative h-2.5 rounded-full overflow-visible" aria-hidden="true">
+              <div id="vpdMarker" class="meter-marker" style="left: 0%;"></div>
+            </div>
+            <div class="flex justify-between text-[11px] text-muted tabular-nums">
+              <span>0,0 (Fungo)</span>
+              <span>0,8–1,2 (Ótimo)</span>
+              <span>1,6+ (Estresse)</span>
+            </div>
+          </div>
+
+          <p id="vpdGuidanceText" class="text-xs text-secondary leading-relaxed border-t border-subtle pt-2.5">
+            Aguardando leitura horária de VPD...
+          </p>
+        </article>
+
+        <!-- Card 2: Umidade do Solo + Seletor de Textura -->
+        <article class="surface-card surface-card-emphasis border border-subtle rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3.5">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <h4 class="text-sm font-semibold text-primary">Umidade do solo (zona radicular 9–27 cm)</h4>
+              <p class="text-xs text-muted mt-0.5">Calibração FAO-56 conforme textura do talhão</p>
+            </div>
+            <span id="soilStatusPill" class="status-pill status-neutral text-xs font-semibold px-2.5 py-1 rounded-full shrink-0">
+              --
+            </span>
+          </div>
+
+          <div class="flex items-baseline gap-2.5 flex-wrap">
+            <div class="kpi-number text-3xl sm:text-4xl font-bold text-primary tabular-nums" id="statSoilRoot">--</div>
+            <span class="text-sm font-semibold text-secondary">m³/m³</span>
+            <span class="text-xs font-semibold text-secondary tabular-nums" id="statSoilPct">(--% vol.)</span>
+            <span class="text-xs font-semibold ml-auto tabular-nums" id="statSoilTrend">7d: --</span>
+          </div>
+
+          <!-- Seletor segmentado de textura do solo -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-medium text-secondary">Textura do solo:</span>
+            <div id="soilTextureSelector" class="segmented-control inline-flex rounded-xl p-1 gap-1" role="radiogroup" aria-label="Selecionar textura do solo">
+              <button type="button" data-texture="sandy" role="radio" aria-checked="false" class="texture-btn min-h-9 px-3 py-1 rounded-lg text-xs font-semibold transition">
+                Arenoso
+              </button>
+              <button type="button" data-texture="loam" role="radio" aria-checked="true" class="texture-btn min-h-9 px-3 py-1 rounded-lg text-xs font-semibold transition">
+                Médio
+              </button>
+              <button type="button" data-texture="clay" role="radio" aria-checked="false" class="texture-btn min-h-9 px-3 py-1 rounded-lg text-xs font-semibold transition">
+                Argiloso
+              </button>
+            </div>
+          </div>
+
+          <div class="border-t border-subtle pt-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1 text-xs text-secondary tabular-nums">
+            <span id="soilGuidanceText">Aguardando leitura de umidade do solo...</span>
+            <span id="soilSubLayers" class="text-muted shrink-0">Reserva 27–81 cm: --</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- 4 Cartões de Estatística Descritiva da Janela -->
+    <section aria-labelledby="windowStatsHeading" class="space-y-3">
+      <h3 id="windowStatsHeading" class="text-base font-bold text-primary">
+        Resumo estatístico da janela selecionada
+      </h3>
+
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <!-- Temperatura Média -->
+        <article class="surface-card border border-subtle rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between gap-2">
+          <span class="text-xs font-medium text-secondary">Temperatura média (μ)</span>
+          <div class="kpi-number text-2xl sm:text-3xl font-bold text-primary tabular-nums" id="statMeanTemp">-- °C</div>
+          <p class="text-[11px] sm:text-xs text-muted leading-snug tabular-nums" id="statMedianTemp">
+            Mediana: -- °C • Amplitude: -- °C
+          </p>
+        </article>
+
+        <!-- Dispersão Térmica -->
+        <article class="surface-card border border-subtle rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between gap-2">
+          <span class="text-xs font-medium text-secondary">Desvio padrão térmico (σ)</span>
+          <div class="kpi-number text-2xl sm:text-3xl font-bold text-warning-strong tabular-nums" id="statStdTemp">-- °C</div>
+          <p class="text-[11px] sm:text-xs text-muted leading-snug tabular-nums" id="statCvTemp">
+            Coef. de variação (CV): --%
+          </p>
+        </article>
+
+        <!-- Precipitação Acumulada -->
+        <article class="surface-card border border-subtle rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between gap-2">
+          <span class="text-xs font-medium text-secondary">Chuva acumulada</span>
+          <div class="kpi-number text-2xl sm:text-3xl font-bold text-water-strong tabular-nums" id="statRainSum">-- mm</div>
+          <p class="text-[11px] sm:text-xs text-muted leading-snug tabular-nums" id="statRainDays">
+            Dias chuvosos (≥ 1 mm): --
+          </p>
+        </article>
+
+        <!-- Balanço Hídrico e ET0 -->
+        <article class="surface-card border border-subtle rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between gap-2">
+          <div class="flex items-center justify-between gap-1.5">
+            <span class="text-xs font-medium text-secondary">Balanço (Chuva − ET<sub>0</sub>)</span>
+            <span id="et0DemandBadge" class="status-pill status-neutral text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0">--</span>
+          </div>
+          <div class="kpi-number text-2xl sm:text-3xl font-bold text-agro-strong tabular-nums" id="statWaterBalance">-- mm</div>
+          <p class="text-[11px] sm:text-xs text-muted leading-snug tabular-nums" id="statEt0Sum">
+            ET<sub>0</sub> acumulada: -- mm (média -- mm/d)
+          </p>
+        </article>
       </div>
     </section>
 
     <!-- Motor de Recomendação de Culturas -->
-    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+    <section class="surface-card border border-subtle rounded-2xl p-4 sm:p-5 space-y-4">
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-2">
         <div>
-          <h3 class="text-base font-semibold text-white">Qual Cultura é Boa para este Clima?</h3>
-          <p class="text-xs text-slate-400">
-            Clique em qualquer cultura abaixo para projetar sua faixa térmica ótima nos gráficos estatísticos.
+          <h3 class="text-base font-bold text-primary">Aptidão térmica e hídrica por cultura</h3>
+          <p class="text-xs text-secondary mt-0.5">
+            Toque em uma cultura para projetar sua faixa térmica ótima nos gráficos abaixo.
           </p>
         </div>
-        <span id="selectedCropIndicator" class="text-xs font-medium text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-3 py-1 rounded-lg self-start md:self-center">
+        <span id="selectedCropIndicator" class="status-pill status-good text-xs font-semibold px-3 py-1.5 rounded-xl self-start md:self-center">
           Cultura ativa: Limão e Laranja (Citros)
         </span>
       </div>
 
       <!-- Filtros rápidos por categoria -->
-      <div id="cropCategoryFilters" class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 sm:flex-wrap no-scrollbar" role="tablist" aria-label="Filtrar culturas por categoria">
+      <div
+        id="cropCategoryFilters"
+        class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 sm:flex-wrap no-scrollbar"
+        role="tablist"
+        aria-label="Filtrar culturas por categoria"
+      >
         <!-- Preenchido dinamicamente via script.js -->
       </div>
 
@@ -156,88 +389,94 @@
       </div>
     </section>
 
-    <!-- Gráficos Estatísticos -->
-    <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+    <!-- Gráficos Estatísticos Responsivos -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
       <!-- Série Temporal Térmica -->
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 lg:col-span-2">
-        <h3 class="text-sm font-semibold text-white">
-          Série Temporal: T<sub>máx</sub>, T<sub>méd</sub> e T<sub>mín</sub> vs. Zona Ótima da Cultura
-        </h3>
-        <p class="text-xs text-slate-400 mb-4">
-          Linhas tracejadas verdes indicam os limites térmicos ideais da cultura selecionada
-        </p>
-        <div class="chart-wrapper">
-          <canvas id="tempChart"></canvas>
+      <article class="surface-card border border-subtle rounded-2xl p-4 sm:p-5 lg:col-span-2">
+        <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 mb-3">
+          <h3 class="text-sm sm:text-base font-bold text-primary">
+            Série térmica diária vs. zona ótima da cultura
+          </h3>
+          <p class="text-xs text-muted">
+            Linha tracejada após “Hoje” indica previsão (14 dias)
+          </p>
         </div>
-      </div>
+        <div class="chart-wrapper chart-wrapper-wide">
+          <canvas id="tempChart" aria-label="Gráfico de temperaturas diárias máxima, média e mínima"></canvas>
+        </div>
+      </article>
 
-      <!-- Balanço Hídrico Diário -->
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-        <h3 class="text-sm font-semibold text-white">
-          Balanço Hídrico Diário: Precipitação (mm) vs. Evapotranspiração ET<sub>0</sub> (mm)
-        </h3>
-        <p class="text-xs text-slate-400 mb-4">
-          Barras azuis acima da linha vermelha indicam recarga hídrica no solo; abaixo indicam déficit diário
-        </p>
-        <div class="chart-wrapper">
-          <canvas id="waterChart"></canvas>
+      <!-- Balanço Hídrico Diário (Eixo Y Duplo) -->
+      <article class="surface-card border border-subtle rounded-2xl p-4 sm:p-5">
+        <div class="space-y-0.5 mb-3">
+          <h3 class="text-sm sm:text-base font-bold text-primary">
+            Chuva diária (mm) vs. evapotranspiração ET<sub>0</sub> (mm/d)
+          </h3>
+          <p class="text-xs text-muted">
+            Eixo esquerdo: chuva em barras • Eixo direito: curva de demanda ET<sub>0</sub> (ET<sub>c</sub> varia com K<sub>c</sub>)
+          </p>
         </div>
-      </div>
+        <div class="chart-wrapper">
+          <canvas id="waterChart" aria-label="Gráfico de precipitação diária e evapotranspiração de referência"></canvas>
+        </div>
+      </article>
 
       <!-- Histograma de Frequência -->
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-        <h3 class="text-sm font-semibold text-white">
-          Histograma de Distribuição de Frequência das Temperaturas Médias
-        </h3>
-        <p id="histChartSubtitle" class="text-xs text-slate-400 mb-4">
-          Barras em verde esmeralda representam faixas dentro do intervalo ótimo; barras em cinza/âmbar representam faixas fora do intervalo
-        </p>
-        <div class="chart-wrapper">
-          <canvas id="histChart"></canvas>
+      <article class="surface-card border border-subtle rounded-2xl p-4 sm:p-5">
+        <div class="space-y-0.5 mb-3">
+          <h3 class="text-sm sm:text-base font-bold text-primary">
+            Distribuição de frequência das temperaturas médias
+          </h3>
+          <p id="histChartSubtitle" class="text-xs text-muted">
+            Verde dentro da faixa ótima; cinza abaixo e âmbar acima do intervalo da cultura
+          </p>
         </div>
-      </div>
+        <div class="chart-wrapper">
+          <canvas id="histChart" aria-label="Histograma de frequência de temperaturas médias"></canvas>
+        </div>
+      </article>
     </section>
 
     <!-- Seção de Histórico Mensal -->
-    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3 sm:space-y-4">
+    <section class="surface-card border border-subtle rounded-2xl p-4 sm:p-5 space-y-3">
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-1">
         <div>
-          <h3 class="text-base font-semibold text-white">Histórico e Resumo Climático por Mês</h3>
-          <p class="text-xs text-slate-400">
-            Agregação estatística dos dados diários agrupados por calendário mensal
+          <h3 class="text-base font-bold text-primary">Resumo climático mensal</h3>
+          <p class="text-xs text-secondary">
+            Agregação estatística das séries diárias agrupadas por mês calendário
           </p>
         </div>
-        <span class="sm:hidden text-[11px] text-slate-400">
-          Deslize horizontalmente para ver todas as colunas &rarr;
+        <span class="sm:hidden text-[11px] text-muted">
+          Deslize para o lado para ver todas as colunas
         </span>
       </div>
 
-      <div class="table-scroll-container overflow-x-auto rounded-xl border border-slate-800/70">
-        <table class="w-full min-w-[580px] text-left text-[11px] sm:text-xs text-slate-300">
-          <thead class="bg-slate-950 text-slate-400 uppercase tracking-wider border-b border-slate-800">
+      <div class="table-scroll-container overflow-x-auto rounded-xl border border-subtle">
+        <table class="w-full min-w-[580px] text-left text-xs text-secondary">
+          <thead class="table-head border-b border-subtle">
             <tr>
-              <th class="py-2.5 px-3 sm:py-3 sm:px-4 whitespace-nowrap">Mês</th>
-              <th class="py-2.5 px-3 sm:py-3 sm:px-4 whitespace-nowrap">Temp. Média (μ)</th>
-              <th class="py-2.5 px-3 sm:py-3 sm:px-4 whitespace-nowrap">Temp. Máx Absoluta</th>
-              <th class="py-2.5 px-3 sm:py-3 sm:px-4 whitespace-nowrap">Chuva Acumulada</th>
-              <th class="py-2.5 px-3 sm:py-3 sm:px-4 whitespace-nowrap">Demanda ET<sub>0</sub></th>
-              <th class="py-2.5 px-3 sm:py-3 sm:px-4 whitespace-nowrap">Balanço Hídrico</th>
+              <th class="sticky-col py-3 px-3 sm:px-4 font-semibold text-primary whitespace-nowrap">Mês</th>
+              <th class="py-3 px-3 sm:px-4 font-semibold whitespace-nowrap">Temp. média (μ)</th>
+              <th class="py-3 px-3 sm:px-4 font-semibold whitespace-nowrap">Máx. absoluta</th>
+              <th class="py-3 px-3 sm:px-4 font-semibold whitespace-nowrap">Chuva acum.</th>
+              <th class="py-3 px-3 sm:px-4 font-semibold whitespace-nowrap">Demanda ET<sub>0</sub></th>
+              <th class="py-3 px-3 sm:px-4 font-semibold whitespace-nowrap">Balanço hídrico</th>
             </tr>
           </thead>
-          <tbody id="monthlyTableBody" class="divide-y divide-slate-800/60">
+          <tbody id="monthlyTableBody" class="divide-y table-divider tabular-nums">
             <!-- Preenchido via script.js -->
           </tbody>
         </table>
       </div>
     </section>
-  
+
   </main>
 
-  <footer class="border-t border-slate-900 py-4 text-center text-xs text-slate-500">
-    AgroClima Stat &bull; Dados meteorológicos em tempo real via Open-Meteo API
+  <footer class="border-t border-subtle py-4 px-4 text-center text-xs text-muted safe-bottom">
+    AgroClima Stat — Dados meteorológicos via Open-Meteo • Cache offline ativo para uso em campo
   </footer>
 
   <!-- Script Local -->
-  <script src="script.js"></script>
+  <script defer src="./script.js"></script>
 </body>
 </html>
